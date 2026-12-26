@@ -1,10 +1,4 @@
 @page "/admin"
-@using TfiBus.Web.Data
-
-@* Only Admins can open this page. The check happens on the server (AuthorizeRouteView in Routes.razor),
-   so typing /admin as anyone else does not work: visitors are sent to the login page, and logged-in
-   contributors see "Access denied". Hiding the menu link is only for tidiness. *@
-@attribute [Authorize(Roles = AppRoles.Admin)]
 
 <PageTitle>Admin</PageTitle>
 
@@ -12,7 +6,9 @@
 
 <p>Logged in as <strong>@userName</strong>, with the Admin role.</p>
 
-<p>Managing contributor accounts (list, change role, deactivate) is the next step, and will appear here.</p>
+<ul>
+    <li><a href="admin/users">Manage accounts</a>: list, create, change role, deactivate.</li>
+</ul>
 
 @code {
     private string? userName;

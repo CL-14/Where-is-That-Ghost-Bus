@@ -1,47 +1,21 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using TfiBus.Web.Data;
 
 namespace TfiBus.Tests;
 
-// Tests the start-up seeder against a real SQLite database that only exists in memory, with the real
-// migration and the same Identity settings as the website (IdentitySetup.ConfigureOptions).
+// Tests the start-up seeder against a real in-memory database (IdentityTestDatabase).
 public class IdentitySeederTests : IDisposable
 {
     private const string AdminEmail = "admin@example.com";
     private const string GoodPassword = "Ghost-Bus-2026";
 
-    // An in-memory SQLite database lives only while its connection is open, so the test keeps one open.
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _services;
-    private readonly IServiceScope _scope;
+    private readonly IdentityTestDatabase _db = new IdentityTestDatabase();
     private readonly ILogger _logger = NullLogger.Instance;
 
-    public IdentitySeederTests()
-    {
-        _connection = new SqliteConnection("Data Source=:memory:");
-        _connection.Open();
-
-        // The same registrations as Program.cs, minus the cookies and pages.
-        ServiceCollection services = new ServiceCollection();
-        services.AddLogging();
-        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
-        services.AddIdentityCore<ApplicationUser>(IdentitySetup.ConfigureOptions)
-            .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<ApplicationDbContext>();
-        _services = services.BuildServiceProvider();
-        _scope = _services.CreateScope();
-
-        // Applying the real migration also checks that it still matches the C# model.
-        _scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
-    }
-
-    private UserManager<ApplicationUser> Users => _scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-    private RoleManager<IdentityRole> Roles => _scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    private UserManager<ApplicationUser> Users => _db.Users;
+    private RoleManager<IdentityRole> Roles => _db.Roles;
 
     private Task Seed(string? email, string? password) =>
         IdentitySeeder.SeedAsync(Roles, Users, email, password, _logger);
@@ -106,10 +80,5 @@ public class IdentitySeederTests : IDisposable
         Assert.Single(await Users.GetRolesAsync(admin));
     }
 
-    public void Dispose()
-    {
-        _scope.Dispose();
-        _services.Dispose();
-        _connection.Dispose();
-    }
+    public void Dispose() => _db.Dispose();
 }

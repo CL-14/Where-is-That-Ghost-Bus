@@ -1,0 +1,11 @@
+@using TfiBus.Web.Data
+@using TfiBus.Web.Components.Account.Shared
+@using Microsoft.AspNetCore.Identity
+
+@* Applies to every page in this folder, so a new admin page cannot forget the check:
+   1. Only accounts with the Admin role may open it. This is checked on the server before the page is
+      sent: visitors are sent to the login page, contributors to "Access denied".
+   2. The pages are plain HTML forms, not interactive. UserManager (which changes accounts) is not
+      supported on interactive pages, and each change is then one normal, antiforgery-checked request. *@
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@attribute [ExcludeFromInteractiveRouting]
