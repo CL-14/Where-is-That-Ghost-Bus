@@ -57,6 +57,9 @@ builder.Services.AddIdentityCore<ApplicationUser>(IdentitySetup.ConfigureOptions
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
+// The admin pages' account rules (list, create, change role, deactivate): Data/UserAdminService.cs.
+// Scoped like UserManager, which it uses: one instance per request.
+builder.Services.AddScoped<UserAdminService>();
 
 WebApplication app = builder.Build();
 

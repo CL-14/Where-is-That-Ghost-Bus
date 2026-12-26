@@ -1,0 +1,44 @@
+@page "/admin/users"
+@inject UserAdminService UserAdmin
+
+<PageTitle>Accounts</PageTitle>
+
+<h1>Accounts</h1>
+
+<StatusMessage />
+
+<p><a class="btn btn-primary" href="admin/users/new">Create an account</a></p>
+
+@if (users is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"></th></tr>
+        </thead>
+        <tbody>
+            @foreach (UserSummary user in users)
+            {
+                <tr>
+                    <td>@user.Email</td>
+                    <td>@user.Role</td>
+                    <td>@user.Status</td>
+                    <td><a href="admin/users/@user.Id">Manage</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p>@users.Count account(s).</p>
+}
+
+@code {
+    private List<UserSummary>? users;
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await UserAdmin.ListAsync();
+    }
+}

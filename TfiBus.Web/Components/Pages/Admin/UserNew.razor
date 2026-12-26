@@ -1,0 +1,83 @@
+@page "/admin/users/new"
+@using System.ComponentModel.DataAnnotations
+@inject UserAdminService UserAdmin
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Create an account</PageTitle>
+
+<h1>Create an account</h1>
+
+<StatusMessage Message="@errorMessage" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <EditForm Model="Input" method="post" OnValidSubmit="CreateUser" FormName="create-user">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="mb-3">
+                <label for="Input.Email" class="form-label">Email</label>
+                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="off" />
+            </div>
+            <div class="mb-3">
+                <label for="Input.Password" class="form-label">Password</label>
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" />
+                <div class="form-text">At least 8 characters, with upper case, lower case, a digit and a symbol.</div>
+            </div>
+            <div class="mb-3">
+                <label for="Input.Role" class="form-label">Role</label>
+                <InputSelect @bind-Value="Input.Role" id="Input.Role" class="form-select">
+                    @foreach (string role in AppRoles.All)
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </InputSelect>
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+            <a class="btn btn-link" href="admin/users">Cancel</a>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private string? errorMessage;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+    }
+
+    private async Task CreateUser()
+    {
+        IdentityResult result = await UserAdmin.CreateAsync(Input.Email, Input.Password, Input.Role);
+        if (!result.Succeeded)
+        {
+            // For example "Email 'x' is already taken" or a password rule that was not met.
+            errorMessage = "Error: " + string.Join(" ", result.Errors.Select(error => error.Description));
+            return;
+        }
+
+        // Post/redirect/get: after a successful change, go to another page, so refreshing the browser
+        // does not submit the form a second time. The message travels in a short-lived cookie.
+        RedirectManager.RedirectToWithStatus("admin/users", $"Created the account {Input.Email}.", HttpContext);
+    }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private sealed class InputModel
+    {
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = "";
+
+        [Required]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "The password must be at least 8 characters long.")]
+        public string Password { get; set; } = "";
+
+        [Required]
+        public string Role { get; set; } = AppRoles.Contributor;
+    }
+}
