@@ -1,0 +1,71 @@
+@page "/admin/reports/{Id:int}"
+@inject ReportService Reports
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Review report</PageTitle>
+
+<h1>Review report</h1>
+
+<StatusMessage />
+
+@if (report is null)
+{
+    <p>This report does not exist. <a href="admin/reports">Back to the list</a></p>
+}
+else
+{
+    <dl class="row">
+        <dt class="col-sm-3">Day and time due</dt><dd class="col-sm-9">@report.ServiceDate.ToString("dddd d MMMM yyyy"), @report.DueTime.ToString("HH:mm") (Irish time)</dd>
+        <dt class="col-sm-3">Route</dt><dd class="col-sm-9">@report.RouteShortName</dd>
+        <dt class="col-sm-3">Stop</dt><dd class="col-sm-9">@report.StopCode, @Reports.StopNameFor(report.StopCode)</dd>
+        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">@(report.Notes ?? "(none)")</dd>
+        <dt class="col-sm-3">Reported by</dt><dd class="col-sm-9">@report.User?.Email</dd>
+        <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@report.Status</dd>
+    </dl>
+
+    @* Two forms, each with its own name, so the server knows which button was pressed. Razor writes
+       the notes as text, never as HTML, so a report cannot inject anything into this page. *@
+    <div class="d-flex gap-2">
+        @if (report.Status != ReportStatus.Approved)
+        {
+            <form method="post" @formname="approve" @onsubmit="Approve">
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-success">Approve</button>
+            </form>
+        }
+        @if (report.Status != ReportStatus.Rejected)
+        {
+            <form method="post" @formname="reject" @onsubmit="Reject">
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-outline-danger">Reject</button>
+            </form>
+        }
+    </div>
+
+    <p class="mt-4"><a href="admin/reports">Back to the list</a></p>
+}
+
+@code {
+    private MissedBusReport? report;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        report = await Reports.FindAnyAsync(Id);
+    }
+
+    private Task Approve() => Decide(ReportStatus.Approved);
+    private Task Reject() => Decide(ReportStatus.Rejected);
+
+    private async Task Decide(ReportStatus decision)
+    {
+        bool done = await Reports.ReviewAsync(Id, decision);
+        RedirectManager.RedirectToWithStatus("admin/reports",
+            done ? $"Report {decision.ToString().ToLowerInvariant()}." : "Error: This report does not exist.", HttpContext);
+    }
+}

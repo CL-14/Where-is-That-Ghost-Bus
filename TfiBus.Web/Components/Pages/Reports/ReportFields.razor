@@ -1,0 +1,47 @@
+@* The report form's fields, shared by the "new" and "edit" pages so both always ask the same things.
+   It sits inside the page's EditForm, which passes down the validation state for the messages. *@
+
+<div class="mb-3">
+    <label for="route" class="form-label">Route</label>
+    @* list="bus-routes" links the box to the suggestions below: typing "27" offers 27, 27A, 27B, ... *@
+    <InputText @bind-Value="Input.RouteShortName" id="route" class="form-control" list="bus-routes" autocomplete="off" style="max-width: 10rem;" />
+    <datalist id="bus-routes">
+        @foreach (string name in RouteNames)
+        {
+            <option value="@name"></option>
+        }
+    </datalist>
+    <ValidationMessage For="() => Input.RouteShortName" class="text-danger" />
+</div>
+<div class="mb-3">
+    <label for="stop" class="form-label">Stop number</label>
+    <InputText @bind-Value="Input.StopCode" id="stop" class="form-control" inputmode="numeric" style="max-width: 10rem;" />
+    <div class="form-text">The number on the stop's pole or shelter. You can look it up on the <a href="stops">Stops</a> page.</div>
+    <ValidationMessage For="() => Input.StopCode" class="text-danger" />
+</div>
+<div class="row mb-3">
+    <div class="col-auto">
+        <label for="date" class="form-label">Day</label>
+        <InputDate @bind-Value="Input.ServiceDate" id="date" class="form-control" />
+        <ValidationMessage For="() => Input.ServiceDate" class="text-danger" />
+    </div>
+    <div class="col-auto">
+        <label for="time" class="form-label">Time it was due</label>
+        <InputDate Type="InputDateType.Time" @bind-Value="Input.DueTime" id="time" class="form-control" />
+        <ValidationMessage For="() => Input.DueTime" class="text-danger" />
+    </div>
+</div>
+<div class="mb-3">
+    <label for="notes" class="form-label">Notes (optional)</label>
+    <InputTextArea @bind-Value="Input.Notes" id="notes" class="form-control" rows="3" maxlength="500" />
+    <div class="form-text">For example how long you waited. Please do not include personal details.</div>
+    <ValidationMessage For="() => Input.Notes" class="text-danger" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ReportInput Input { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IEnumerable<string> RouteNames { get; set; } = [];
+}

@@ -44,7 +44,8 @@ Final-year project, BSc Computing, Dorset College Dublin.
 | **Alerts** (`/alerts`) | Current NTA service alerts with route names, severity, validity times (Irish time) and a text filter. |
 | **Data-age banner** (every page) | Minutes since the collector's last successful poll; turns into a warning after 10 minutes. |
 | **Contribute** (`/Account/Register`, `/Account/Login`) | Optional accounts, only for people who want to contribute. Every page above works without one. |
-| **Admin** (`/admin`, `/admin/users`) | Admin role only: list, create, change role, deactivate and reactivate accounts. |
+| **My reports** (`/reports`) | Contributors report a bus that never came (route, stop number, day, time due, notes), and view, edit and delete their own reports. Route and stop are checked against the timetable; reports go back at most 14 days. |
+| **Admin** (`/admin`, `/admin/users`, `/admin/reports`) | Admin role only: approve or reject reports; list, create, change role, deactivate and reactivate accounts. |
 
 **Accounts** use ASP.NET Core Identity with two roles, `Admin` and `Contributor`, checked on the server.
 The admin account comes from `ADMIN_EMAIL` at start-up. Sessions end after 30 minutes without activity.
@@ -284,8 +285,10 @@ Healthchecks.io sends an email if the pings stop.
 
 ## Database
 
-Two SQLite files. The website's own `app.db` holds the accounts (the standard ASP.NET Core Identity tables,
-created by an EF Core migration at start-up); the rest of this section is about the collector's database.
+Two SQLite files. The website's own `app.db` holds the accounts (the standard ASP.NET Core Identity tables)
+and the `MissedBusReports` table, both created by EF Core migrations applied at start-up
+(`TfiBus.Web/Data/Migrations`; new ones are made with `dotnet ef migrations add <Name>`, the tool version is
+pinned in `dotnet-tools.json`, restore it with `dotnet tool restore`); the rest of this section is about the collector's database.
 
 One SQLite file written by the collector. Times are Unix seconds (UTC); service dates are `YYYYMMDD` text, as in GTFS.
 

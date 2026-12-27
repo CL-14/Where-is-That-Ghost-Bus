@@ -1,4 +1,5 @@
 @page "/admin"
+@inject ReportService Reports
 
 <PageTitle>Admin</PageTitle>
 
@@ -7,11 +8,13 @@
 <p>Logged in as <strong>@userName</strong>, with the Admin role.</p>
 
 <ul>
+    <li><a href="admin/reports">Review missed-bus reports</a>: @pending waiting.</li>
     <li><a href="admin/users">Manage accounts</a>: list, create, change role, deactivate.</li>
 </ul>
 
 @code {
     private string? userName;
+    private int pending;
 
     // The logged-in user, provided by AddCascadingAuthenticationState in Program.cs.
     [CascadingParameter]
@@ -21,5 +24,6 @@
     {
         AuthenticationState state = await AuthenticationStateTask;
         userName = state.User.Identity?.Name;
+        pending = await Reports.CountPendingAsync();
     }
 }

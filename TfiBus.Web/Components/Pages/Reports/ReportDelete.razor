@@ -1,0 +1,57 @@
+@page "/reports/{Id:int}/delete"
+@inject ReportService Reports
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Delete report</PageTitle>
+
+<h1>Delete report</h1>
+
+@if (report is null)
+{
+    <p>This report does not exist. <a href="reports">Back to my reports</a></p>
+}
+else
+{
+    @* A separate page with a button, rather than a link that deletes straight away: deleting changes
+       data, so it must be a deliberate POST (a link is a GET, which browsers may follow on their own). *@
+    <p>Delete this report? This cannot be undone.</p>
+    <dl class="row">
+        <dt class="col-sm-3">Day and time</dt><dd class="col-sm-9">@report.ServiceDate.ToString("ddd d MMM yyyy"), @report.DueTime.ToString("HH:mm")</dd>
+        <dt class="col-sm-3">Route</dt><dd class="col-sm-9">@report.RouteShortName</dd>
+        <dt class="col-sm-3">Stop</dt><dd class="col-sm-9">@report.StopCode, @Reports.StopNameFor(report.StopCode)</dd>
+    </dl>
+    <form method="post" @formname="delete-report" @onsubmit="Delete">
+        <AntiforgeryToken />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a class="btn btn-link" href="reports">Cancel</a>
+    </form>
+}
+
+@code {
+    private MissedBusReport? report;
+    private string userId = "";
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationState state = await AuthenticationStateTask;
+        userId = UserManager.GetUserId(state.User) ?? "";
+        report = await Reports.FindMineAsync(Id, userId);
+    }
+
+    private async Task Delete()
+    {
+        // The service checks the owner again: the form alone proves nothing.
+        bool deleted = await Reports.DeleteAsync(Id, userId);
+        RedirectManager.RedirectToWithStatus("reports", deleted ? "Report deleted." : "Error: This report does not exist.", HttpContext);
+    }
+}

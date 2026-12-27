@@ -1,0 +1,62 @@
+@page "/reports"
+@inject ReportService Reports
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>My reports</PageTitle>
+
+<h1>My missed-bus reports</h1>
+
+<StatusMessage />
+
+<p>Report a bus that was due at a stop and never came. Each report is checked by the admin before it is used.</p>
+<p><a class="btn btn-primary" href="reports/new">Report a missed bus</a></p>
+
+@if (reports is null)
+{
+    <p>Loading…</p>
+}
+else if (reports.Count == 0)
+{
+    <p>You have not made any reports yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Day</th><th scope="col">Due</th><th scope="col">Route</th>
+                <th scope="col">Stop</th><th scope="col">Status</th><th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (MissedBusReport report in reports)
+            {
+                <tr>
+                    <td>@report.ServiceDate.ToString("ddd d MMM yyyy")</td>
+                    <td>@report.DueTime.ToString("HH:mm")</td>
+                    <td>@report.RouteShortName</td>
+                    <td>@report.StopCode, @Reports.StopNameFor(report.StopCode)</td>
+                    <td>@report.Status</td>
+                    <td>
+                        <a href="reports/@report.Id/edit">Edit</a> ·
+                        <a href="reports/@report.Id/delete">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<MissedBusReport>? reports;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationState state = await AuthenticationStateTask;
+        string userId = UserManager.GetUserId(state.User) ?? "";
+        reports = await Reports.ListMineAsync(userId);
+    }
+}
