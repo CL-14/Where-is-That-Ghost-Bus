@@ -1,0 +1,4 @@
+{
+  "$comment": "Settings for markdownlint (VS Code extension and CLI). Line length is off because the weekly reports keep one paragraph per line, so they paste cleanly into an email.",
+  "MD013": false
+}
