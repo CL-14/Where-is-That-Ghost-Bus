@@ -43,6 +43,12 @@ Final-year project, BSc Computing, Dorset College Dublin.
 | **Reliability** (`/reliability`) | Per-day and per-route figures: trips predicted, cancelled, never seen and "silent", for complete days only. |
 | **Alerts** (`/alerts`) | Current NTA service alerts with route names, severity, validity times (Irish time) and a text filter. |
 | **Data-age banner** (every page) | Minutes since the collector's last successful poll; turns into a warning after 10 minutes. |
+| **Contribute** (`/Account/Register`, `/Account/Login`) | Optional accounts, only for people who want to contribute. Every page above works without one. |
+| **Admin** (`/admin`, `/admin/users`) | Admin role only: list, create, change role, deactivate and reactivate accounts. |
+
+**Accounts** use ASP.NET Core Identity with two roles, `Admin` and `Contributor`, checked on the server.
+The admin account comes from `ADMIN_EMAIL` at start-up. Sessions end after 30 minutes without activity.
+The design and its reasons are in [docs/identity-design.md](docs/identity-design.md).
 
 Behind the website, a collector service polls the NTA feeds 24/7 and stores what it sees in SQLite. The
 data it builds up over weeks is what the reliability figures are calculated from.
@@ -172,6 +178,8 @@ environment variable (`:` becomes `__`, e.g. `Collector__DatabasePath`) or on th
 | `HEALTHCHECK_URL` | Collector | *(none)* | Optional Healthchecks.io ping URL; if unset, no pings are sent. |
 | `ADMIN_EMAIL` | Web | *(none)* | Account made Admin at start-up (created if missing). Environment variable or `.env` file only. |
 | `ADMIN_PASSWORD` | Web | *(none)* | Password used only when the `ADMIN_EMAIL` account has to be created. Environment variable or `.env` file only. |
+| `Auth:SessionMinutes` | Web | `30` | Minutes without activity before a login expires (sliding). Set to `1` to demonstrate expiry. |
+| `DataProtection:KeysPath` | Web | *(not set)* | Folder where the login-cookie keys are saved, so logins survive restarts. In Docker: `/appdata/keys`. |
 | `ConnectionStrings:AppDb` | Web | `Data Source=app.db` | The website's own database (accounts). In Docker: `/appdata/app.db`; the `appdata` folder must exist and belong to user 1000 before the first start. |
 | `Collector:DatabasePath` | Collector, Web | `collector.db` | Path to the SQLite database. |
 | `Collector:PollIntervalSeconds` | Collector | `61` | Seconds between requests with the same key. Values below 60 are raised to 60 (NTA limit). |
@@ -224,7 +232,7 @@ so no port is opened on the home router.
 ```bash
 # On the server, in the repository folder:
 cp .env.example .env            # then edit .env and fill in the real values
-mkdir -p data gtfs
+mkdir -p data gtfs appdata     # appdata must exist (owned by you) BEFORE the first start: see below
 cp /path/to/GTFS_Realtime/stops.txt /path/to/GTFS_Realtime/routes.txt gtfs/ #if you are trying to run the server, don't forget that your actual path needs to be entered here.
 
 docker compose up -d --build    # builds and starts both services
@@ -232,7 +240,10 @@ docker compose ps               # both should be "running"
 ```
 
 - `collector` (built from `Dockerfile`) writes `./data/collector.db`. It restarts automatically after a crash or reboot.
-- `web` (built from `Dockerfile.web`) serves the site on port 5080 and mounts `./data` and `./gtfs`.
+- `web` (built from `Dockerfile.web`) serves the site on port 5080 and mounts `./data`, `./gtfs` and `./appdata`.
+  It runs as user 1000 and keeps its own database (`appdata/app.db`) and cookie keys (`appdata/keys`) in
+  `./appdata`. Create that folder yourself first: if Docker creates it, it belongs to root, the website
+  cannot write there and it stops at start-up ("SQLite Error 14: unable to open database file").
 - `cloudflared` (official Cloudflare image) runs the tunnel. It only starts when the `public` profile is enabled,
   so it is skipped on machines without a tunnel token.
 - Logs are capped (10 MB × 3 files per service) so they cannot fill the disk.
@@ -265,13 +276,16 @@ Access policy is created before the hostname, so the site is never public withou
 | Script | Run on | What it does |
 | --- | --- | --- |
 | `ops/check.sh` | server | Container status, minutes since the last successful poll, polls and failures in the last 24 h, recent errors, disk use. |
-| `ops/backup.sh` | server (cron) | Safe SQLite `.backup` copy, integrity check, gzip, keeps the newest 7 in `backups/`. |
+| `ops/backup.sh` | server (cron) | Safe SQLite `.backup` copy of `collector.db` and `app.db`, integrity check, gzip, keeps the newest 7 of each in `backups/`. |
 | `ops/pull-db.sh` | your main machine | Copies a fresh snapshot of the server's database to my laptop for development. This needs my own server environment variables (server details are not stored in the repo, so feel free to personalize it so it works on yours). |
 
 Outages are detected by a dead-man's switch: the collector pings Healthchecks.io after successful polls, and
 Healthchecks.io sends an email if the pings stop.
 
 ## Database
+
+Two SQLite files. The website's own `app.db` holds the accounts (the standard ASP.NET Core Identity tables,
+created by an EF Core migration at start-up); the rest of this section is about the collector's database.
 
 One SQLite file written by the collector. Times are Unix seconds (UTC); service dates are `YYYYMMDD` text, as in GTFS.
 

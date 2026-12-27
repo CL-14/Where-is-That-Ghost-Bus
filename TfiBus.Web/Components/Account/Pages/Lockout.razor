@@ -1,8 +1,14 @@
 @page "/Account/Lockout"
 
-@* Shown after too many wrong passwords, or when the admin has deactivated the account. *@
+@* Shown after too many wrong passwords, or when the admin has deactivated the account. The text covers
+   both on purpose: Identity checks the lock before the password, so saying "deactivated" here would tell
+   anyone who types an email address that the account was deactivated. *@
 
 <PageTitle>Account locked</PageTitle>
 
 <h1 class="text-danger">Account locked</h1>
-<p role="alert">This account is locked. If you typed the wrong password several times, try again in a few minutes.</p>
+<p role="alert">This account cannot log in right now.</p>
+<ul>
+    <li>If you typed the wrong password several times, wait 5 minutes and try again.</li>
+    <li>If it still does not work, the account may have been deactivated by the site's admin.</li>
+</ul>
