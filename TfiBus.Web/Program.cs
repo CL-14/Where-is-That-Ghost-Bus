@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,29 @@ builder.Services.AddAuthentication(options =>
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
     .AddIdentityCookies();
+
+// Session expiry: a login ends after this many minutes without any request. "Sliding" means every visit
+// (after half the time has passed) starts the countdown again, so active users are not logged out.
+// The default is 30 minutes; Auth__SessionMinutes=1 in the environment makes it easy to show in a demo.
+int sessionMinutes = builder.Configuration.GetValue<int?>("Auth:SessionMinutes") ?? 30;
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(sessionMinutes);
+    options.SlidingExpiration = true;
+});
+
+// The login cookie is encrypted with keys (ASP.NET Core "Data Protection"). By default, inside Docker
+// those keys only live in memory, so every restart or deployment would log everyone out. When a folder
+// is configured (in Docker: /appdata/keys), the keys are saved there and survive. On Linux they are stored
+// unencrypted, protected by the folder's file permissions; the folder is never committed or backed up.
+string? keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+        // A fixed name, so keys stay valid even if the app's folder inside the container changes.
+        .SetApplicationName("TfiBus.Web");
+}
 
 // The Identity services themselves: UserManager (create and change accounts), SignInManager
 // (log in and out), and EF Core as the place where accounts are stored.

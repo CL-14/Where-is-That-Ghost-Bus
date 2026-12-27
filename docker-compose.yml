@@ -32,6 +32,8 @@ services:
       # passed to the website, not the API keys.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # The keys that encrypt login cookies, kept so logins survive restarts and deployments
+      DataProtection__KeysPath: /appdata/keys
     volumes:
       - ./data:/data # the collector's database; the site opens it read-only
       # The website's own database. A separate folder because ./data belongs to root (the collector

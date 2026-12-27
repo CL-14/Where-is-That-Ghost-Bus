@@ -14,5 +14,9 @@ public static class IdentitySetup
         options.Password.RequiredLength = 8;
         options.User.RequireUniqueEmail = true;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+        // Too many wrong passwords: 5 attempts, then a 5-minute lock (Identity's defaults, written out so
+        // they are visible and match the text on the Lockout page).
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     }
 }

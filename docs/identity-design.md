@@ -1,7 +1,8 @@
 # Design note: user accounts and roles (ASP.NET Core Identity)
 
-Status: **proposal**, to build in semester 2, weeks 1–3 (GitHub issue #28). Written December 2026, updated
-26 December 2026 with the account model in section 2. To confirm with the supervisor that a "Contributor"
+Status: **built** except the missed-bus reports (section 11, step 4), in pull requests #76 to #79 and the
+hardening PR after them (GitHub issue #28). Written December 2026, updated 26 December 2026 with the account
+model in section 2. To confirm with the supervisor that a "Contributor"
 role satisfies the "Standard user" requirement.
 
 ## 1. What is needed and why
@@ -156,7 +157,7 @@ access denied and session expiry in week 8.
 ## 12. Open questions
 
 * Does the supervisor accept "Contributor" as the "Standard user" role? (To ask John.)
-* Session length in production: 30 minutes sliding, or longer?
+* ~~Session length in production~~: decided, 30 minutes sliding, changeable with `Auth:SessionMinutes`.
 
 ## Sources
 
