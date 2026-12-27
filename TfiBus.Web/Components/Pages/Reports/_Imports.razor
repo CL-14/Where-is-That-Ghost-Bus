@@ -1,0 +1,11 @@
+@using TfiBus.Web.Data
+@using TfiBus.Web.Components.Account.Shared
+@using Microsoft.AspNetCore.Identity
+
+@* Applies to every page in this folder:
+   1. Any logged-in account may open it (contributors and admins); visitors are sent to the login page.
+      Which reports someone can see or change is checked again in ReportService, by owner.
+   2. Plain HTML forms, not interactive, like the account and admin pages: each change is one normal,
+      antiforgery-checked request. *@
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]

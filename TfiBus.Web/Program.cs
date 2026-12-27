@@ -84,6 +84,10 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 // The admin pages' account rules (list, create, change role, deactivate): Data/UserAdminService.cs.
 // Scoped like UserManager, which it uses: one instance per request.
 builder.Services.AddScoped<UserAdminService>();
+// Missed-bus reports (Data/ReportService.cs). TimeProvider is .NET's replaceable clock: the site uses the
+// real time, and the tests pass in a fixed one.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ReportService>();
 
 WebApplication app = builder.Build();
 

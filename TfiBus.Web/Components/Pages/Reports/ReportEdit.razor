@@ -1,0 +1,74 @@
+@page "/reports/{Id:int}/edit"
+@inject ReportService Reports
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Edit report</PageTitle>
+
+<h1>Edit report</h1>
+
+<StatusMessage Message="@errorMessage" />
+
+@if (!found)
+{
+    <p>This report does not exist. <a href="reports">Back to my reports</a></p>
+}
+else
+{
+    <p class="text-secondary">After saving, the report goes back to "Pending" until the admin checks it again.</p>
+    <div class="row">
+        <div class="col-lg-6">
+            <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="edit-report">
+                <DataAnnotationsValidator />
+                <ReportFields Input="Input" RouteNames="Reports.BusRouteNames" />
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <a class="btn btn-link" href="reports">Cancel</a>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private bool found;
+    private string userId = "";
+    private string? errorMessage;
+
+    // From the address, e.g. /reports/12/edit. ":int" in @page means only numbers match.
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private ReportInput? Input { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationState state = await AuthenticationStateTask;
+        userId = UserManager.GetUserId(state.User) ?? "";
+
+        // Only the owner's own report is found; anyone else's looks as if it does not exist.
+        MissedBusReport? report = await Reports.FindMineAsync(Id, userId);
+        found = report is not null;
+        // On a GET the form starts with the saved values; on a POST it keeps what was typed.
+        if (report is not null)
+        {
+            Input ??= ReportService.ToInput(report);
+        }
+    }
+
+    private async Task Save()
+    {
+        List<string> errors = await Reports.UpdateAsync(Id, userId, Input!);
+        if (errors.Count > 0)
+        {
+            errorMessage = "Error: " + string.Join(" ", errors);
+            return;
+        }
+        RedirectManager.RedirectToWithStatus("reports", "Report updated. It is waiting for review again.", HttpContext);
+    }
+}

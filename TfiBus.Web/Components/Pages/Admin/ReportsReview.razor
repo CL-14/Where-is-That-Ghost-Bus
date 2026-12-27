@@ -1,0 +1,75 @@
+@page "/admin/reports"
+@inject ReportService Reports
+
+<PageTitle>Reports to review</PageTitle>
+
+<h1>Missed-bus reports</h1>
+
+<StatusMessage />
+
+@* Filter links: ?status=Approved etc. in the address; "Pending" when there is none. *@
+<p>
+    Show:
+    @foreach (string option in FilterOptions)
+    {
+        @if (option == SelectedFilter)
+        {
+            <strong class="me-2">@option</strong>
+        }
+        else
+        {
+            <a class="me-2" href="admin/reports?status=@option">@option</a>
+        }
+    }
+</p>
+
+@if (reports is null)
+{
+    <p>Loading…</p>
+}
+else if (reports.Count == 0)
+{
+    <p>No reports here.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Day</th><th scope="col">Due</th><th scope="col">Route</th><th scope="col">Stop</th>
+                <th scope="col">Reported by</th><th scope="col">Status</th><th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (MissedBusReport report in reports)
+            {
+                <tr>
+                    <td>@report.ServiceDate.ToString("ddd d MMM yyyy")</td>
+                    <td>@report.DueTime.ToString("HH:mm")</td>
+                    <td>@report.RouteShortName</td>
+                    <td>@report.StopCode, @Reports.StopNameFor(report.StopCode)</td>
+                    <td>@report.User?.Email</td>
+                    <td>@report.Status</td>
+                    <td><a href="admin/reports/@report.Id">Review</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private static readonly string[] FilterOptions = ["Pending", "Approved", "Rejected", "All"];
+    private List<MissedBusReport>? reports;
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusFilter { get; set; }
+
+    // Anything unknown in the address falls back to Pending.
+    private string SelectedFilter => FilterOptions.Contains(StatusFilter) ? StatusFilter! : "Pending";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ReportStatus? status = SelectedFilter == "All" ? null : Enum.Parse<ReportStatus>(SelectedFilter);
+        reports = await Reports.ListForReviewAsync(status);
+    }
+}

@@ -1,0 +1,54 @@
+@page "/reports/new"
+@inject ReportService Reports
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Report a missed bus</PageTitle>
+
+<h1>Report a missed bus</h1>
+
+<StatusMessage Message="@errorMessage" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="new-report">
+            <DataAnnotationsValidator />
+            <ReportFields Input="Input" RouteNames="Reports.BusRouteNames" />
+            <button type="submit" class="btn btn-primary">Send report</button>
+            <a class="btn btn-link" href="reports">Cancel</a>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private string? errorMessage;
+
+    [SupplyParameterFromForm]
+    private ReportInput Input { get; set; } = default!;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new ReportInput();
+    }
+
+    private async Task Save()
+    {
+        AuthenticationState state = await AuthenticationStateTask;
+        string userId = UserManager.GetUserId(state.User) ?? "";
+
+        // The service checks the route, the stop and the time against the timetable before saving.
+        List<string> errors = await Reports.CreateAsync(userId, Input);
+        if (errors.Count > 0)
+        {
+            errorMessage = "Error: " + string.Join(" ", errors);
+            return;
+        }
+        RedirectManager.RedirectToWithStatus("reports", "Thanks! Your report was saved and is waiting for review.", HttpContext);
+    }
+}
