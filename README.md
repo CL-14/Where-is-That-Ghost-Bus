@@ -117,8 +117,8 @@ flowchart LR
 | --- | --- |
 | `TfiBus.Core` | Class library with all shared logic: feed client, protobuf-to-record mapping, poll schedule, database writer and read-only reader, reliability calculation, stop/route loading, distance maths. No UI code. |
 | `TfiBus.Collector` | Worker service (`BackgroundService`) that polls one feed per minute and writes to SQLite. Pings a health-check URL after successful polls. |
-| `TfiBus.Web` | Blazor Server website. Pages only display data; logic is called from `TfiBus.Core`. Opens the database read-only. |
-| `TfiBus.Tests` | xUnit tests for Core (mapping, schedule, database, reader, reliability, distance, map data, time zones). |
+| `TfiBus.Web` | Blazor Server website. Pages only display data; logic is called from `TfiBus.Core`. Opens `collector.db` read-only, and keeps accounts and missed-bus reports in its own `app.db` (ASP.NET Core Identity, EF Core). |
+| `TfiBus.Tests` | xUnit tests for Core (mapping, schedule, database, reader, reliability, distance, map data, time zones) and for the website's account and report services (seeding, user management, report validation). |
 | `TfiBus.Cli` | Small console tool used early in the project to test the feed and stop lookup by hand. |
 
 Design decisions worth knowing:
@@ -352,9 +352,12 @@ the static `routes.txt`, joined in memory by `route_id`.
 - The poll rate doubled on 18 December 2026, when the secondary key was added. Polling more often can catch a few
   more briefly-tracked trips, so silent figures from before and after are not exactly comparable. The effect is
   small: 99.3% of observed trips were already seen five or more times at the old rate.
-- No user accounts yet. Login, roles and an admin area (ASP.NET Core Identity) are planned.
-- Access control is done by Cloudflare Access (an email allow-list), not by the app itself. The app's own login
-  and roles are still to come
+- While the site is private, visitors log in twice: Cloudflare Access (an email code), then the app's own login
+  if they want to contribute. The Cloudflare step goes away when the site becomes public.
+- There is no "forgot password" email. A contributor who forgets their password has to ask the admin.
+- Missed-bus reports are not yet checked against the collected data; the admin approves or rejects them by hand.
+- The login-cookie keys in `appdata/keys` are stored unencrypted on Linux, protected only by file permissions
+  (Microsoft's default for keys kept on disk outside Windows).
 
 ## Data sources and attribution
 

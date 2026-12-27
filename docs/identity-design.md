@@ -1,9 +1,8 @@
 # Design note: user accounts and roles (ASP.NET Core Identity)
 
-Status: **built**, in pull requests #76 to #80 and the missed-bus reports PR after them (GitHub issues
-#28 and #31). Written December 2026, updated 26 December 2026 with the account
-model in section 2. To confirm with the supervisor that a "Contributor"
-role satisfies the "Standard user" requirement.
+Status: **built**, in pull requests #76 to #81 (GitHub issues #28 and #31). Written December 2026, updated
+26 December 2026 with the account model in section 2. Day notes (section 2) are not built yet. Asked the
+supervisor on 27 December whether a "Contributor" role satisfies the "Standard user" requirement.
 
 ## 1. What is needed and why
 
@@ -135,8 +134,10 @@ settings shows a user being sent back to the login page.
 2. **Data Protection keys in Docker.** The login cookie is encrypted with keys that ASP.NET Core keeps on
    disk. Inside a container they are lost on every rebuild, which would **log everyone out on each
    deployment**. Microsoft's guidance is to keep them in a Docker volume: `PersistKeysToFileSystem` pointing
-   into `/data`, plus `SetApplicationName`. On Linux the keys are then stored unencrypted, protected only by
-   file permissions; this is acceptable here and will be documented.
+   into `/appdata/keys`, plus `SetApplicationName`. (`/data` was the first plan, but it belongs to root and
+   the website runs as user 1000; see pull request #77.) On Linux the keys are then stored unencrypted,
+   protected only by file permissions; this is acceptable here and is listed under "Known limitations" in
+   the README.
 3. **Cloudflare Access.** While the site is private, visitors log in twice (Cloudflare's email code, then the
    app). This goes away when the site becomes public.
 
@@ -147,8 +148,8 @@ settings shows a user being sent back to the login page.
    Register page text: account optional, only to contribute, plus the privacy note.
 3. User management page: list users, create a user, change role, deactivate and reactivate.
 4. Missed-bus reports: contributors create, view, edit and delete their own; the admin approves or rejects
-   them. Day notes follow the same pattern.
-5. Cookie lifetime from configuration, Data Protection keys in the `/data` volume, `app.db` added to backups,
+   them. Day notes would follow the same pattern (not built yet).
+5. Cookie lifetime from configuration, Data Protection keys in the `/appdata` volume, `app.db` added to backups,
    README updated.
 
 Tests: unit tests for seeding and deactivation (including the lockout date), and Playwright tests for login,
@@ -156,7 +157,7 @@ access denied and session expiry in week 8.
 
 ## 12. Open questions
 
-* Does the supervisor accept "Contributor" as the "Standard user" role? (To ask John.)
+* Does the supervisor accept "Contributor" as the "Standard user" role? (Asked in the 27 December report.)
 * ~~Session length in production~~: decided, 30 minutes sliding, changeable with `Auth:SessionMinutes`.
 
 ## Sources
@@ -164,10 +165,10 @@ access denied and session expiry in week 8.
 * Microsoft Blazor Web App template, generated locally with .NET SDK 10.0.115 (`dotnet new blazor --auth
   Individual --interactivity Server --all-interactive`), inspected on 26 December 2026.
 * Microsoft Learn, *ASP.NET Core Blazor authentication and authorization*:
-  https://learn.microsoft.com/aspnet/core/blazor/security
+  <https://learn.microsoft.com/aspnet/core/blazor/security>
 * Microsoft Learn, *Key storage providers in ASP.NET Core* (Data Protection in Docker):
-  https://learn.microsoft.com/aspnet/core/security/data-protection/implementation/key-storage-providers
+  <https://learn.microsoft.com/aspnet/core/security/data-protection/implementation/key-storage-providers>
 * Microsoft Learn, `UserManager<TUser>.SetLockoutEndDateAsync`:
-  https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.setlockoutenddateasync
+  <https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.setlockoutenddateasync>
 * dotnet/aspnetcore issue #60181 (overflow with very large lockout values):
-  https://github.com/dotnet/aspnetcore/issues/60181
+  <https://github.com/dotnet/aspnetcore/issues/60181>

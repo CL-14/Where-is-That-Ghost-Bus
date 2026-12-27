@@ -3,15 +3,30 @@
 Plan from late December 2026 to final delivery (semester 2, week 10: 22–26 March 2027, exact date to be
 confirmed). Issue numbers refer to the GitHub issues.
 
+## Progress (27 December 2026)
+
+Weeks 1–3 (accounts) and the missed-bus reports from weeks 4–5 were finished early, in pull requests #76 to
+#81. Next, from testing the reports on the live site:
+
+1. A review note from the admin on approve or reject, shown to the contributor; the admin can set a temporary
+   password, and the login page says to contact the admin if a password is forgotten.
+2. A route search page, so routes can be found by the names people use (E1, F1, 39A), with reliability and
+   live buses for the route (partly #13).
+3. Evidence on the admin review page: the trips scheduled at the reported stop around the reported time, each
+   marked cancelled, seen or never seen, so a report can be checked against the data. Needs the static
+   `stop_times.txt`, `trips.txt` and calendar files loaded into a small indexed database.
+
+Then the rest of weeks 4–5: favourite stops in the browser (#14) and the collector status page (#25).
+
 ## 1. Must do (viva minimum technical standards)
 
 In this order, because each step depends on the one before.
 
 | Weeks | Work | Issues |
 | --- | --- | --- |
-| Holidays | Identity design note ([identity-design.md](identity-design.md)), design-decision log, confirm the deadline and submission contents with the college | — |
-| 1–3 | Login with ASP.NET Core Identity, for contributors only (the public never logs in): Admin and Contributor roles, admin page to create, edit and deactivate users, protected pages, session expiry. Brings in EF Core migrations. | #28 |
-| 4–5 | Missed-bus reports from contributors, with admin approval (create, view, edit, delete, validation); favourite stops in the browser; admin-only collector status page | #31, #14, #25 |
+| Holidays | ~~Identity design note~~ ([identity-design.md](identity-design.md), done), design-decision log, confirm the deadline and submission contents with the college | — |
+| 1–3 (done) | Login with ASP.NET Core Identity, for contributors only (the public never logs in): Admin and Contributor roles, admin page to create, edit and deactivate users, protected pages, session expiry. Brings in EF Core migrations. | #28 |
+| 4–5 | ~~Missed-bus reports from contributors, with admin approval~~ (done, #81); favourite stops in the browser; admin-only collector status page | #31, #14, #25 |
 | 6–7 | UI redesign and accessibility pass (labels, keyboard, contrast, semantic HTML) | — |
 | 8 | Playwright end-to-end tests; classmate testing through GitHub Issues | — |
 | 9 | Feature freeze: documentation, final report, demo rehearsal, make the site public | #17 |
