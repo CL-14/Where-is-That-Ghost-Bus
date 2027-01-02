@@ -44,8 +44,9 @@ Final-year project, BSc Computing, Dorset College Dublin.
 | **Alerts** (`/alerts`) | Current NTA service alerts with route names, severity, validity times (Irish time) and a text filter. |
 | **Data-age banner** (every page) | Minutes since the collector's last successful poll; turns into a warning after 10 minutes. |
 | **Contribute** (`/Account/Register`, `/Account/Login`) | Optional accounts, only for people who want to contribute. Every page above works without one. |
-| **My reports** (`/reports`) | Contributors report a bus that never came (route, stop number, day, time due, notes), and view, edit and delete their own reports. Route and stop are checked against the timetable; reports go back at most 14 days. |
-| **Admin** (`/admin`, `/admin/users`, `/admin/reports`) | Admin role only: approve or reject reports; list, create, change role, deactivate and reactivate accounts. |
+| **My reports** (`/reports`) | Contributors report a bus that never came (route, stop number, day, time due, notes), and view, edit and delete their own reports, with the admin's note on each decision. Route and stop are checked against the timetable; reports go back at most 14 days. |
+| **Change password** (`/Account/ChangePassword`) | Any logged-in account, for example to replace a temporary password from the admin. |
+| **Admin** (`/admin`, `/admin/users`, `/admin/reports`) | Admin role only: approve or reject reports with an optional note to the contributor; list, create, change role, deactivate and reactivate accounts, and set a temporary password. |
 
 **Accounts** use ASP.NET Core Identity with two roles, `Admin` and `Contributor`, checked on the server.
 The admin account comes from `ADMIN_EMAIL` at start-up. Sessions end after 30 minutes without activity.
@@ -354,7 +355,8 @@ the static `routes.txt`, joined in memory by `route_id`.
   small: 99.3% of observed trips were already seen five or more times at the old rate.
 - While the site is private, visitors log in twice: Cloudflare Access (an email code), then the app's own login
   if they want to contribute. The Cloudflare step goes away when the site becomes public.
-- There is no "forgot password" email. A contributor who forgets their password has to ask the admin.
+- There is no "forgot password" email. A contributor who forgets their password asks the admin, who sets a
+  temporary one (on the account's admin page) and passes it on privately; the contributor then changes it.
 - Missed-bus reports are not yet checked against the collected data; the admin approves or rejects them by hand.
 - The login-cookie keys in `appdata/keys` are stored unencrypted on Linux, protected only by file permissions
   (Microsoft's default for keys kept on disk outside Windows).

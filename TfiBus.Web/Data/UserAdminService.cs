@@ -6,7 +6,8 @@ namespace TfiBus.Web.Data;
 // One row of the admin's user list.
 public record UserSummary(string Id, string Email, string Role, string Status);
 
-// Everything the admin pages can do to accounts: list, create, change role, deactivate, reactivate.
+// Everything the admin pages can do to accounts: list, create, change role, deactivate, reactivate,
+// and set a temporary password.
 // The rules live here, not in the pages, so they are enforced however they are called and can be tested.
 // Every method returns an IdentityResult: Succeeded, or Failed with messages to show on the page.
 public class UserAdminService(UserManager<ApplicationUser> userManager)
@@ -141,6 +142,42 @@ public class UserAdminService(UserManager<ApplicationUser> userManager)
 
         // No lock date means not locked. The wrong-password counter starts again from zero.
         IdentityResult result = await userManager.SetLockoutEndDateAsync(user, null);
+        if (result.Succeeded)
+        {
+            result = await userManager.ResetAccessFailedCountAsync(user);
+        }
+        return result;
+    }
+
+    // For a contributor who forgot their password (there is no reset email, docs/identity-design.md
+    // section 6): the admin sets a temporary one, tells them it privately, and they change it on the
+    // Change password page. Not for the admin's own account, which uses Change password instead.
+    public async Task<IdentityResult> SetTemporaryPasswordAsync(string userId, string newPassword, string currentAdminId)
+    {
+        if (userId == currentAdminId)
+        {
+            return Failed("Use the Change password page for your own account.");
+        }
+
+        ApplicationUser? user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Failed("This account no longer exists.");
+        }
+
+        // Identity's own "reset password" steps, done by the admin instead of by an email link:
+        // a one-time token proves the reset is allowed, and ResetPasswordAsync checks the password
+        // rules before changing anything (so a weak password leaves the old one in place). It also
+        // gives the account a new security stamp, which ends sessions that used the old password.
+        string token = await userManager.GeneratePasswordResetTokenAsync(user);
+        IdentityResult result = await userManager.ResetPasswordAsync(user, token, newPassword);
+
+        // If the account was locked by wrong passwords, unlock it so the new password works now.
+        // A deactivated account stays deactivated: that is a separate decision (Reactivate).
+        if (result.Succeeded && StatusOf(user, DateTimeOffset.UtcNow) == StatusLocked)
+        {
+            result = await userManager.SetLockoutEndDateAsync(user, null);
+        }
         if (result.Succeeded)
         {
             result = await userManager.ResetAccessFailedCountAsync(user);

@@ -6,7 +6,7 @@
 
 <h1>Review report</h1>
 
-<StatusMessage />
+<StatusMessage Message="@errorMessage" />
 
 @if (report is null)
 {
@@ -21,32 +21,43 @@ else
         <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">@(report.Notes ?? "(none)")</dd>
         <dt class="col-sm-3">Reported by</dt><dd class="col-sm-9">@report.User?.Email</dd>
         <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@report.Status</dd>
+        @if (report.ReviewNote is not null)
+        {
+            <dt class="col-sm-3">Your note</dt><dd class="col-sm-9">@report.ReviewNote</dd>
+        }
     </dl>
 
-    @* Two forms, each with its own name, so the server knows which button was pressed. Razor writes
-       the notes as text, never as HTML, so a report cannot inject anything into this page. *@
-    <div class="d-flex gap-2">
-        @if (report.Status != ReportStatus.Approved)
-        {
-            <form method="post" @formname="approve" @onsubmit="Approve">
-                <AntiforgeryToken />
-                <button type="submit" class="btn btn-success">Approve</button>
-            </form>
-        }
-        @if (report.Status != ReportStatus.Rejected)
-        {
-            <form method="post" @formname="reject" @onsubmit="Reject">
-                <AntiforgeryToken />
-                <button type="submit" class="btn btn-outline-danger">Reject</button>
-            </form>
-        }
-    </div>
+    @* One form with two submit buttons. The browser sends the name and value of the button that was
+       pressed ("Decision=Approved" or "Decision=Rejected"), together with the note. Razor writes the
+       notes as text, never as HTML, so a report cannot inject anything into this page. *@
+    <form method="post" @formname="review" @onsubmit="Decide" style="max-width: 40rem;">
+        <AntiforgeryToken />
+        <div class="mb-3">
+            <label for="ReviewNote" class="form-label">Note to the contributor (optional)</label>
+            <textarea id="ReviewNote" name="ReviewNote" class="form-control" rows="3"
+                      maxlength="@ReportService.MaxReviewNoteLength">@(ReviewNote ?? report.ReviewNote)</textarea>
+            <div class="form-text">Shown to the contributor on their My reports page, for example why it was
+                rejected. A new decision replaces the old note.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" name="Decision" value="@ReportStatus.Approved" class="btn btn-success">Approve</button>
+            <button type="submit" name="Decision" value="@ReportStatus.Rejected" class="btn btn-outline-danger">Reject</button>
+        </div>
+    </form>
 
     <p class="mt-4"><a href="admin/reports">Back to the list</a></p>
 }
 
 @code {
     private MissedBusReport? report;
+    private string? errorMessage;
+
+    // Filled from the posted form by name: the pressed button's value, and the textarea.
+    [SupplyParameterFromForm(FormName = "review")]
+    private ReportStatus? Decision { get; set; }
+
+    [SupplyParameterFromForm(FormName = "review")]
+    private string? ReviewNote { get; set; }
 
     [Parameter]
     public int Id { get; set; }
@@ -59,13 +70,20 @@ else
         report = await Reports.FindAnyAsync(Id);
     }
 
-    private Task Approve() => Decide(ReportStatus.Approved);
-    private Task Reject() => Decide(ReportStatus.Rejected);
-
-    private async Task Decide(ReportStatus decision)
+    private async Task Decide()
     {
-        bool done = await Reports.ReviewAsync(Id, decision);
-        RedirectManager.RedirectToWithStatus("admin/reports",
-            done ? $"Report {decision.ToString().ToLowerInvariant()}." : "Error: This report does not exist.", HttpContext);
+        // A missing decision (a hand-made post) is treated as Pending, which the service refuses.
+        ReportStatus decision = Decision ?? ReportStatus.Pending;
+        List<string> errors = await Reports.ReviewAsync(Id, decision, ReviewNote);
+        if (errors.Count == 0)
+        {
+            RedirectManager.RedirectToWithStatus("admin/reports",
+                $"Report {decision.ToString().ToLowerInvariant()}.", HttpContext);
+        }
+        else
+        {
+            // Stay on the page, keeping the typed note in the box, and show what was wrong.
+            errorMessage = "Error: " + string.Join(" ", errors);
+        }
     }
 }

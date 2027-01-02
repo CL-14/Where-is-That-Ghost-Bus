@@ -138,6 +138,7 @@ public class ReportService(
         CopyInput(input, report);
         report.Status = ReportStatus.Pending;
         report.ReviewedAt = null;
+        report.ReviewNote = null;   // the note was about the old version
         report.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync();
         return errors;
@@ -173,18 +174,39 @@ public class ReportService(
     public Task<MissedBusReport?> FindAnyAsync(int reportId) =>
         db.MissedBusReports.Include(report => report.User).FirstOrDefaultAsync(report => report.Id == reportId);
 
-    // Admin: approve or reject. Returns false if the report no longer exists.
-    public async Task<bool> ReviewAsync(int reportId, ReportStatus decision)
+    // The longest review note, the same as the column size in ApplicationDbContext.
+    public const int MaxReviewNoteLength = 500;
+
+    // Admin: approve or reject, with an optional note for the contributor. Returns the problems found;
+    // an empty list means it was saved. A new decision replaces the old note (or removes it if empty).
+    public async Task<List<string>> ReviewAsync(int reportId, ReportStatus decision, string? note = null)
     {
+        List<string> errors = new List<string>();
+        if (decision == ReportStatus.Pending)
+        {
+            errors.Add("A review must approve or reject the report.");
+        }
+        string? tidiedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (tidiedNote is not null && tidiedNote.Length > MaxReviewNoteLength)
+        {
+            errors.Add($"The note can be at most {MaxReviewNoteLength} characters.");
+        }
+
         MissedBusReport? report = await db.MissedBusReports.FindAsync(reportId);
         if (report is null)
         {
-            return false;
+            errors.Add("This report does not exist.");
         }
-        report.Status = decision;
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        report!.Status = decision;
+        report.ReviewNote = tidiedNote;
         report.ReviewedAt = clock.GetUtcNow();
         await db.SaveChangesAsync();
-        return true;
+        return errors;
     }
 
     // Copies the form into the report, tidied: route in capitals, no stray spaces, empty notes as none.

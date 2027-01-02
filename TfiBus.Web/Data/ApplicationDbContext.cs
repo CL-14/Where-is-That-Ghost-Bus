@@ -26,6 +26,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             report.Property(r => r.RouteShortName).HasMaxLength(20).IsRequired();
             report.Property(r => r.StopCode).HasMaxLength(20).IsRequired();
             report.Property(r => r.Notes).HasMaxLength(500);
+            report.Property(r => r.ReviewNote).HasMaxLength(500);
 
             // Save the status as its name ("Pending") instead of a number (0).
             report.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);

@@ -36,7 +36,14 @@ else
                     <td>@report.DueTime.ToString("HH:mm")</td>
                     <td>@report.RouteShortName</td>
                     <td>@report.StopCode, @Reports.StopNameFor(report.StopCode)</td>
-                    <td>@report.Status</td>
+                    <td>
+                        @report.Status
+                        @if (report.ReviewNote is not null)
+                        {
+                            @* The admin's note, written as text (not HTML) like everything else. *@
+                            <div class="small text-secondary">Admin's note: @report.ReviewNote</div>
+                        }
+                    </td>
                     <td>
                         <a href="reports/@report.Id/edit">Edit</a> ·
                         <a href="reports/@report.Id/delete">Delete</a>

@@ -28,7 +28,10 @@ public sealed class IdentityTestDatabase : IDisposable
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
         services.AddIdentityCore<ApplicationUser>(IdentitySetup.ConfigureOptions)
             .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<ApplicationDbContext>();
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();   // the temporary-password reset needs a token, as in Program.cs
+        // The token provider signs its tokens with Data Protection; in a test the keys stay in memory.
+        services.AddDataProtection();
         services.AddScoped<UserAdminService>();
         // For ReportService: a few stops and routes instead of the real files, and a fixed clock.
         services.AddSingleton(SampleStops());

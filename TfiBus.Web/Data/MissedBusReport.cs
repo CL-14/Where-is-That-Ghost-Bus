@@ -30,6 +30,10 @@ public class MissedBusReport
 
     public ReportStatus Status { get; set; } = ReportStatus.Pending;
 
+    // The admin's optional note on their decision, shown to the contributor on My reports
+    // (for example "The 27B was cancelled that morning, see the alerts"). Cleared when the report is edited.
+    public string? ReviewNote { get; set; }
+
     // When the report was created, last edited, and last reviewed by the admin (all UTC).
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

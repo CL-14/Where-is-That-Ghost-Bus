@@ -55,6 +55,21 @@ else
                 <button type="submit" class="btn btn-success">Reactivate</button>
             }
         </form>
+
+        <h2 class="h5 mt-4">Temporary password</h2>
+        <p>For a contributor who forgot their password. Tell them the new password privately (not by
+            email), and ask them to change it with Change password in the menu after logging in. Their open
+            sessions end.</p>
+        <EditForm Model="PasswordInput" method="post" OnValidSubmit="SetPassword" FormName="temp-password">
+            <DataAnnotationsValidator />
+            <div class="input-group" style="max-width: 24rem;">
+                @* type="text" on purpose: the admin needs to see what they typed, to pass it on. *@
+                <InputText @bind-Value="PasswordInput.Password" class="form-control" autocomplete="off"
+                           aria-label="Temporary password" placeholder="At least 8 characters" />
+                <button type="submit" class="btn btn-warning">Set password</button>
+            </div>
+            <ValidationMessage For="() => PasswordInput.Password" class="text-danger" />
+        </EditForm>
     }
 
     <p class="mt-4"><a href="admin/users">Back to the list</a></p>
@@ -74,6 +89,9 @@ else
 
     [SupplyParameterFromForm(FormName = "change-role")]
     private RoleInputModel RoleInput { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "temp-password")]
+    private PasswordInputModel PasswordInput { get; set; } = default!;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -96,6 +114,7 @@ else
         isSelf = user.Id == currentAdminId;
         // On a GET the select starts at the current role; on a POST it keeps what was chosen.
         RoleInput ??= new RoleInputModel { Role = role };
+        PasswordInput ??= new PasswordInputModel();
     }
 
     private async Task ChangeRole()
@@ -111,6 +130,13 @@ else
             ? await UserAdmin.DeactivateAsync(UserId, currentAdminId)
             : await UserAdmin.ReactivateAsync(UserId);
         Finish(result, status == UserAdminService.StatusActive ? "Account deactivated." : "Account reactivated.");
+    }
+
+    private async Task SetPassword()
+    {
+        // The password is never logged or shown again; Identity stores only a hash of it.
+        IdentityResult result = await UserAdmin.SetTemporaryPasswordAsync(UserId, PasswordInput.Password, currentAdminId);
+        Finish(result, "Temporary password set. Pass it on privately.");
     }
 
     // On success, reload this page with a green message (post/redirect/get); on failure, show the error.
@@ -129,5 +155,12 @@ else
     private sealed class RoleInputModel
     {
         public string Role { get; set; } = "";
+    }
+
+    private sealed class PasswordInputModel
+    {
+        // The full rules (length 8 and so on) are checked by Identity; this only catches an empty box.
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Type a temporary password.")]
+        public string Password { get; set; } = "";
     }
 }

@@ -247,6 +247,10 @@ namespace TfiBus.Web.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset?>("ReviewedAt")
                         .HasColumnType("TEXT");
 

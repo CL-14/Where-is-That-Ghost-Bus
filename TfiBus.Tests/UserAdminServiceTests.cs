@@ -92,6 +92,48 @@ public class UserAdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Temporary_password_replaces_the_old_one_and_unlocks_wrong_password_locks()
+    {
+        (string adminId, string riderId) = await CreateAdminAndContributor();
+        ApplicationUser rider = (await _db.Users.FindByIdAsync(riderId))!;
+        string stampBefore = rider.SecurityStamp!;
+        // Five wrong passwords lock the account for 5 minutes, as on the login page.
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            await _db.Users.AccessFailedAsync(rider);
+        }
+        Assert.True(await _db.Users.IsLockedOutAsync(rider));
+
+        Assert.True((await _db.UserAdmin.SetTemporaryPasswordAsync(riderId, "Temp-Pass-2026", adminId)).Succeeded);
+
+        rider = (await _db.Users.FindByIdAsync(riderId))!;
+        Assert.True(await _db.Users.CheckPasswordAsync(rider, "Temp-Pass-2026"));
+        Assert.False(await _db.Users.CheckPasswordAsync(rider, Password));
+        Assert.False(await _db.Users.IsLockedOutAsync(rider));
+        Assert.NotEqual(stampBefore, rider.SecurityStamp);   // ends sessions that used the old password
+    }
+
+    [Fact]
+    public async Task Temporary_password_keeps_deactivation_and_refuses_weak_or_own()
+    {
+        (string adminId, string riderId) = await CreateAdminAndContributor();
+        Assert.True((await _db.UserAdmin.DeactivateAsync(riderId, adminId)).Succeeded);
+
+        // A weak password is refused and the old one still works.
+        Assert.False((await _db.UserAdmin.SetTemporaryPasswordAsync(riderId, "weak", adminId)).Succeeded);
+        ApplicationUser rider = (await _db.Users.FindByIdAsync(riderId))!;
+        Assert.True(await _db.Users.CheckPasswordAsync(rider, Password));
+
+        // A good one is set, but the account stays deactivated: unlocking it is a separate decision.
+        Assert.True((await _db.UserAdmin.SetTemporaryPasswordAsync(riderId, "Temp-Pass-2026", adminId)).Succeeded);
+        rider = (await _db.Users.FindByIdAsync(riderId))!;
+        Assert.Equal(UserAdminService.StatusDeactivated, UserAdminService.StatusOf(rider, DateTimeOffset.UtcNow));
+
+        // The admin's own account is refused here (they use Change password).
+        Assert.False((await _db.UserAdmin.SetTemporaryPasswordAsync(adminId, "Temp-Pass-2026", adminId)).Succeeded);
+    }
+
+    [Fact]
     public void A_short_lock_from_wrong_passwords_is_not_shown_as_deactivated()
     {
         DateTimeOffset now = new DateTimeOffset(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
