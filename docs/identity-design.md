@@ -93,6 +93,13 @@ generated a new user could never confirm their account. Confirmation is therefor
 limitation is documented. Spam is handled by admin approval of reports, account deactivation, and
 Cloudflare in front of the site. A real email sender can be added later.
 
+Without email there is no "forgot password" link either. Instead (added after testing on 27 December): the
+admin sets a temporary password on the account's admin page, which uses Identity's own reset steps
+(`GeneratePasswordResetTokenAsync` then `ResetPasswordAsync`, so the password rules are checked and the
+security stamp changes), and the contributor replaces it on a Change password page. The login page says to
+contact the admin. Not for the admin's own account, which uses Change password; if the admin forgets their
+own password, the account has to be fixed on the server.
+
 ## 7. Deactivating a user
 
 Identity has no "disabled" flag, so deactivation uses **lockout**:

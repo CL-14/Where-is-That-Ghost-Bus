@@ -106,7 +106,7 @@ public class ReportServiceTests : IDisposable
         string rider = await CreateUser("rider@example.com");
         await _db.Reports.CreateAsync(rider, Valid());
         int reportId = (await _db.Reports.ListMineAsync(rider))[0].Id;
-        Assert.True(await _db.Reports.ReviewAsync(reportId, ReportStatus.Approved));
+        Assert.Empty(await _db.Reports.ReviewAsync(reportId, ReportStatus.Approved, "Matches the data."));
 
         ReportInput changed = Valid();
         changed.RouteShortName = "39A";
@@ -116,6 +116,45 @@ public class ReportServiceTests : IDisposable
         Assert.Equal("39A", saved.RouteShortName);
         Assert.Equal(ReportStatus.Pending, saved.Status);
         Assert.Null(saved.ReviewedAt);
+        Assert.Null(saved.ReviewNote);   // the note was about the old version
+    }
+
+    [Fact]
+    public async Task Review_saves_a_tidied_note_and_a_new_decision_replaces_it()
+    {
+        string rider = await CreateUser("rider@example.com");
+        await _db.Reports.CreateAsync(rider, Valid());
+        int reportId = (await _db.Reports.ListMineAsync(rider))[0].Id;
+
+        Assert.Empty(await _db.Reports.ReviewAsync(reportId, ReportStatus.Rejected, "  Wrong stop number.  "));
+        MissedBusReport saved = (await _db.Reports.FindMineAsync(reportId, rider))!;
+        Assert.Equal(ReportStatus.Rejected, saved.Status);
+        Assert.Equal("Wrong stop number.", saved.ReviewNote);
+        Assert.NotNull(saved.ReviewedAt);
+
+        // Approving later without a note removes the old one, so a stale reason is not left behind.
+        Assert.Empty(await _db.Reports.ReviewAsync(reportId, ReportStatus.Approved, "   "));
+        saved = (await _db.Reports.FindMineAsync(reportId, rider))!;
+        Assert.Equal(ReportStatus.Approved, saved.Status);
+        Assert.Null(saved.ReviewNote);
+    }
+
+    [Fact]
+    public async Task Review_refuses_pending_a_long_note_and_a_missing_report()
+    {
+        string rider = await CreateUser("rider@example.com");
+        await _db.Reports.CreateAsync(rider, Valid());
+        int reportId = (await _db.Reports.ListMineAsync(rider))[0].Id;
+
+        Assert.NotEmpty(await _db.Reports.ReviewAsync(reportId, ReportStatus.Pending));
+        Assert.NotEmpty(await _db.Reports.ReviewAsync(reportId, ReportStatus.Approved,
+            new string('x', ReportService.MaxReviewNoteLength + 1)));
+        Assert.NotEmpty(await _db.Reports.ReviewAsync(9999, ReportStatus.Approved));
+
+        // Nothing was changed by the refused reviews.
+        MissedBusReport saved = (await _db.Reports.FindMineAsync(reportId, rider))!;
+        Assert.Equal(ReportStatus.Pending, saved.Status);
+        Assert.Null(saved.ReviewNote);
     }
 
     [Fact]
